@@ -4,44 +4,31 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.ViewModelProvider
+import com.nutri.nutrisolo.data.local.NutrientDatabase
+import com.nutri.nutrisolo.data.repository.OfflineFirstNutrientRepository
+import com.nutri.nutrisolo.domain.feedback.DailyFeedbackLogic
+import com.nutri.nutrisolo.ui.MainDashboard
+import com.nutri.nutrisolo.ui.MainViewModel
 import com.nutri.nutrisolo.ui.theme.NutriSoloTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
+        // Manual Dependency Injection for MVP
+        val database = NutrientDatabase.getDatabase(this)
+        val repository = OfflineFirstNutrientRepository(database.dailyConsumableDao())
+        val feedbackLogic = DailyFeedbackLogic()
+        
+        val viewModelFactory = MainViewModel.Factory(repository, feedbackLogic)
+        val viewModel = ViewModelProvider(this, viewModelFactory)[MainViewModel::class.java]
+
         setContent {
             NutriSoloTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
-                    )
-                }
+                MainDashboard(viewModel = viewModel)
             }
         }
-    }
-}
-
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    NutriSoloTheme {
-        Greeting("Android")
     }
 }
